@@ -1,6 +1,7 @@
 package com.example.fieldservice.core.sync
 
 import com.example.fieldservice.core.model.Job
+import com.example.fieldservice.core.model.JobStatus
 import com.example.fieldservice.core.workflow.StatusWorkflow
 
 data class MergeResult(val job: Job, val conflict: Conflict?)
@@ -9,8 +10,9 @@ data class MergeResult(val job: Job, val conflict: Conflict?)
  * Field-level merge of a phone edit into the server copy of a job.
  *
  * - No concurrent edit (base version == server version): the edit applies as is.
- * - Status, when both changed it: a final status set by the office (CANCELLED,
- *   or a different final status) is kept; otherwise the status further along
+ * - Status, when both changed it: a final status set by the office is kept,
+ *   except that a completion with proof beats a cancellation (the goods were
+ *   delivered before the phone heard about it); otherwise the status further along
  *   the workflow wins, so a late-arriving "EN_ROUTE" never undoes "ARRIVED".
  *   Ties go to the later timestamp.
  * - Notes are append-only: both sides' text is kept, never overwritten.
@@ -27,6 +29,11 @@ class ConflictResolver(private val workflow: StatusWorkflow = StatusWorkflow()) 
         val status = when {
             change.status == null || change.status == server.status -> server.status
             !concurrent -> change.status
+            server.status == JobStatus.CANCELLED && change.status == JobStatus.COMPLETED && change.proof != null -> {
+                conflict = Conflict(server.id, change.opId, ConflictKind.COMPLETED_AFTER_CANCEL,
+                    "delivered by ${change.by} before the cancellation reached the phone; kept COMPLETED")
+                change.status
+            }
             server.status.isTerminal && change.status != server.status -> {
                 conflict = Conflict(server.id, change.opId, ConflictKind.STATUS_SUPERSEDED,
                     "kept ${server.status}; phone sent ${change.status}")

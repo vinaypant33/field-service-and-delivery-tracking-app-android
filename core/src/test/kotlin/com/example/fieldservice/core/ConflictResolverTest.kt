@@ -44,6 +44,17 @@ class ConflictResolverTest {
     }
 
     @Test
+    fun `completion with proof beats a cancellation that had not reached the driver`() {
+        val server = base.copy(status = JobStatus.CANCELLED, version = 4, updatedAt = 150, updatedBy = "office")
+        val r = resolver.merge(server, change("o1", status = JobStatus.COMPLETED, proof = ProofOfDelivery("Asha")))
+        assertEquals(JobStatus.COMPLETED, r.job.status)
+        assertEquals(ConflictKind.COMPLETED_AFTER_CANCEL, r.conflict?.kind)
+        // without proof the cancellation stands
+        val noProof = resolver.merge(server, change("o2", status = JobStatus.COMPLETED))
+        assertEquals(JobStatus.CANCELLED, noProof.job.status)
+    }
+
+    @Test
     fun `status further along the workflow wins either way round`() {
         val serverArrived = base.copy(status = JobStatus.ARRIVED, version = 4)
         val late = resolver.merge(serverArrived, change("o1", status = JobStatus.EN_ROUTE))

@@ -24,6 +24,13 @@ enum class ConflictKind {
     /** The office closed the job (e.g. cancelled) while the driver's update was in flight; office wins. */
     STATUS_SUPERSEDED,
 
+    /**
+     * The driver completed the job (with proof) before an office cancellation
+     * reached the phone. The delivery happened, so COMPLETED is kept and the
+     * office is told.
+     */
+    COMPLETED_AFTER_CANCEL,
+
     /** Both sides moved the status; the one further along the workflow was kept. */
     STATUS_MERGED,
 

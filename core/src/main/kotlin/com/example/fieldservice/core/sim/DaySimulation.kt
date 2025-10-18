@@ -101,7 +101,9 @@ class DaySimulation(private val seed: Int = 21, private val drivers: Int = 4, pr
             maxOutbox = maxOf(maxOutbox, store.outbox.size)
             if (!force && clock - lastSync < 5 * minute) return
             if (!cancelled && clock >= cancelAt) {
-                toCancel.forEach { id -> server.officeEdit(id, cancelAt) { it.copy(status = JobStatus.CANCELLED) } }
+                // the office only cancels what it believes is still open (it may not have heard about a completion yet)
+                toCancel.filterNot { server.job(it).status.isTerminal }
+                    .forEach { id -> server.officeEdit(id, cancelAt) { it.copy(status = JobStatus.CANCELLED) } }
                 cancelled = true
             }
             server.online = online(clock)
