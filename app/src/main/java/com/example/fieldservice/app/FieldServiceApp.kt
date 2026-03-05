@@ -2,6 +2,7 @@
 package com.example.fieldservice.app
 
 import android.app.Application
+import com.example.fieldservice.app.sync.SyncWorker
 
 /** Holds the app-wide singletons; a DI framework would replace this in a larger app. */
 class FieldServiceApp : Application() {
@@ -11,5 +12,6 @@ class FieldServiceApp : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        SyncWorker.schedulePeriodic(this)
     }
 }
