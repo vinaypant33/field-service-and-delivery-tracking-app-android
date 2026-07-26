@@ -13,6 +13,7 @@ import androidx.navigation.compose.rememberNavController
 import com.example.fieldservice.app.location.LocationTrackingService
 import com.example.fieldservice.app.ui.JobDetailScreen
 import com.example.fieldservice.app.ui.JobListScreen
+import com.example.fieldservice.app.ui.RouteMapScreen
 
 class MainActivity : ComponentActivity() {
 
@@ -38,6 +39,9 @@ class MainActivity : ComponentActivity() {
                             onEndShift = { LocationTrackingService.stop(this@MainActivity) },
                             onMap = { nav.navigate("map") },
                         )
+                    }
+                    composable("map") {
+                        RouteMapScreen(container, onBack = { nav.popBackStack() })
                     }
                     composable("job/{id}") { entry ->
                         JobDetailScreen(container, entry.arguments?.getString("id").orEmpty(), onBack = { nav.popBackStack() })
